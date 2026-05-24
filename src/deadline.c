@@ -20,6 +20,13 @@
  *  DEALINGS IN THE SOFTWARE.
  */
 #include "lua_clock.h"
+#include <stdint.h>
+#include <time.h>
+// lua
+#include <lauxlib.h>
+#include <lua.h>
+// external libraries
+#include <lauxhlib.h>
 
 #define MODULE_MT "time.clock.deadline"
 

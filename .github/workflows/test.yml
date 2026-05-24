@@ -1,10 +1,10 @@
 name: test
 
 on:
-    push:
-      paths-ignore:
-        - '**.md'
-        - 'LICENSE'
+  push:
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
 
 jobs:
   luacheck:
@@ -25,6 +25,8 @@ jobs:
 
   test:
     needs: luacheck
+    permissions:
+      id-token: write
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/mah0x211/lua-ci:latest
@@ -54,22 +56,21 @@ jobs:
     -
       name: Install Tools
       run: |
-        apt-get update
-        apt-get install lcov -y
         luarocks install assert
-        luarocks install time-sleep
+        luarocks install testcase
     -
       name: Run Test
       run: |
-        lua ./test/clock_test.lua
+        testcase ./test/
     -
       name: Generate coverage reports
       run: |
         sh ./covgen.sh
     -
       name: Upload C coverage to Codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v5
       with:
-        token: ${{ secrets.CODECOV_TOKEN }}
+        use_oidc: true
+        disable_search: true
         files: ./coverage/lcov.info
         flags: unittests

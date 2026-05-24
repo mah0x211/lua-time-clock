@@ -22,11 +22,6 @@
 #ifndef lua_clock_h
 #define lua_clock_h
 
-#include <time.h>
-// lua
-#include <lauxhlib.h>
-#include <lua_errno.h>
-
 #define NSEC_F 1000000000.0
 #define NSEC   1000000000ULL
 #define USEC   1000000ULL

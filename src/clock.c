@@ -20,6 +20,15 @@
  * IN THE SOFTWARE.
  */
 #include "lua_clock.h"
+#include <errno.h>
+#include <stdint.h>
+#include <time.h>
+// lua
+#include <lauxlib.h>
+#include <lua.h>
+// external libraries
+#include <lauxhlib.h>
+#include <lua_errno.h>
 
 typedef enum {
     TIME_CLOCK_NSEC = 0,
