@@ -41,7 +41,18 @@ build = {
         },
     },
     modules = {
-        ["time.clock"] = "src/clock.c",
-        ["time.clock.deadline"] = "src/deadline.c",
+        ["time.clock"] = {
+            sources = "src/clock.c",
+            incdirs = {
+                "$(DEP_ERRNO_INCDIR)",
+                "$(DEP_LAUXHLIB_INCDIR)",
+            },
+        },
+        ["time.clock.deadline"] = {
+            sources = "src/deadline.c",
+            incdirs = {
+                "$(DEP_LAUXHLIB_INCDIR)",
+            },
+        },
     },
 }
