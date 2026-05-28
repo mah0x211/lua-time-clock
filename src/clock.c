@@ -19,16 +19,17 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
  * IN THE SOFTWARE.
  */
+// project
 #include "lua_clock.h"
+// depend
+#include <lauxhlib.h>
+#include <lua_errno.h>
+// lua
+#include <lua.h>
+// system
 #include <errno.h>
 #include <stdint.h>
 #include <time.h>
-// lua
-#include <lauxlib.h>
-#include <lua.h>
-// external libraries
-#include <lauxhlib.h>
-#include <lua_errno.h>
 
 typedef enum {
     TIME_CLOCK_NSEC = 0,

@@ -16,7 +16,7 @@ dependencies = {
     "lauxhlib >= 0.5.0",
 }
 build_dependencies = {
-    "luarocks-build-hooks >= 0.6.0",
+    "luarocks-build-hooks >= 0.8.0",
 }
 build = {
     platforms = {
