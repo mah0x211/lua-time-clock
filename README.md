@@ -172,7 +172,7 @@ print(deadl:is_done()) -- true
 
 **Parameters**
 
-- `sec:number`: the duration of the deadline in seconds. `<=0` means the deadline has already expired.
+- `sec:number`: the duration of the deadline in seconds. `<=0` and `NaN` mean the deadline has already expired. A duration that the system time type cannot add to the current time, such as `math.huge`, gives the furthest representable deadline. The limit depends on the size of `time_t`; with a 32-bit `time_t` it is about 68 years after the starting point of `CLOCK_MONOTONIC` (usually the system boot).
 
 **Returns**
 

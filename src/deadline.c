@@ -20,6 +20,7 @@
  *  DEALINGS IN THE SOFTWARE.
  */
 #include "lua_clock.h"
+#include <limits.h>
 #include <stdint.h>
 #include <time.h>
 // lua
@@ -29,6 +30,11 @@
 #include <lauxhlib.h>
 
 #define MODULE_MT "time.clock.deadline"
+
+// time_t is a signed integer type on the supported platforms; derive its
+// maximum from its size so that a 32-bit time_t gets the correct bound.
+#define TIME_T_MAX                                                             \
+    ((time_t)((((uintmax_t)1) << (sizeof(time_t) * CHAR_BIT - 1)) - 1))
 
 typedef struct {
     int done;
@@ -93,18 +99,32 @@ static int new_lua(lua_State *L)
 
     *d = (clock_deadline_t){0};
     clock_gettime(CLOCK_MONOTONIC, &d->deadline);
-    d->done = fsec <= 0;
+    // NaN is not a positive duration either, so it expires like fsec <= 0
+    d->done = !(fsec > 0);
 
     if (!d->done) {
-        long sec  = (long)fsec;
-        long nsec = (long)((fsec - sec) * NSEC);
+        // the seconds that tv_sec can still advance without overflowing
+        time_t room = TIME_T_MAX - d->deadline.tv_sec;
 
-        d->deadline.tv_sec += sec;
-        d->deadline.tv_nsec += nsec;
-        // adjust deadline if nsec is overflowed to sec
-        if ((uint64_t)d->deadline.tv_nsec >= NSEC) {
-            d->deadline.tv_sec += 1;
-            d->deadline.tv_nsec -= NSEC;
+        // Compare before converting: converting a value outside the range of
+        // time_t is undefined behavior.  A value that time_t cannot add gives
+        // the furthest representable deadline.  Even if (lua_Number)room
+        // rounds, any fsec below it is below room, so the conversion is
+        // defined and the carry below cannot overflow tv_sec.
+        if (fsec >= (lua_Number)room) {
+            d->deadline.tv_sec  = TIME_T_MAX;
+            d->deadline.tv_nsec = (long)(NSEC - 1);
+        } else {
+            time_t sec = (time_t)fsec;
+            long nsec  = (long)((fsec - (lua_Number)sec) * NSEC);
+
+            d->deadline.tv_sec += sec;
+            d->deadline.tv_nsec += nsec;
+            // adjust deadline if nsec is overflowed to sec
+            if ((uint64_t)d->deadline.tv_nsec >= NSEC) {
+                d->deadline.tv_sec += 1;
+                d->deadline.tv_nsec -= NSEC;
+            }
         }
     }
 
