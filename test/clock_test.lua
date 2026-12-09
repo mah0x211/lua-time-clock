@@ -140,3 +140,59 @@ function testcase.test_deadline()
     assert.is_true(done)
     assert.equal(remain, 0)
 end
+
+function testcase.test_deadline_saturates_out_of_range_seconds()
+    -- seconds that time_t cannot add to the current time give the furthest
+    -- representable deadline instead of wrapping it into the past. That
+    -- bound depends on sizeof(time_t), so the checks only require a pending
+    -- deadline far ahead, which holds for a 32-bit time_t as well.
+    for _, sec in ipairs({
+        math.huge,
+        1e300,
+        2 ^ 63,
+        1e19,
+    }) do
+        local deadl, t = assert(new_deadline(sec))
+        assert.is_finite(t)
+        assert.equal(deadl:time(), t)
+        local done, remain = deadl:is_done()
+        assert.is_false(done)
+        assert.greater(remain, 1e9)
+        assert.greater(deadl:remain(), 1e9)
+    end
+
+    -- every out-of-range value gives the same furthest deadline
+    local _, t1 = new_deadline(math.huge)
+    local _, t2 = new_deadline(1e300)
+    assert.equal(t1, t2)
+
+    -- a large value that time_t can still add keeps its exact duration
+    local deadl = assert(new_deadline(1e9))
+    local remain = deadl:remain()
+    assert.greater(remain, 1e9 - 1)
+    assert.less_or_equal(remain, 1e9)
+
+    -- a fraction just below one second carries the nanoseconds into the
+    -- seconds unless the clock is within a nanosecond of a whole second
+    deadl = assert(new_deadline(1.999999999))
+    remain = deadl:remain()
+    assert.greater(remain, 1.9)
+    assert.less_or_equal(remain, 2)
+
+    -- a negative infinity is an expired deadline like any value <= 0
+    deadl = assert(new_deadline(-math.huge))
+    local done
+    done, remain = deadl:is_done()
+    assert.is_true(done)
+    assert.equal(remain, 0)
+end
+
+function testcase.test_deadline_treats_nan_as_expired()
+    -- NaN is not a positive duration, so it is expired like any value <= 0
+    -- instead of passing the expiry check and becoming an undefined deadline
+    local deadl = assert(new_deadline(0 / 0))
+    local done, remain = deadl:is_done()
+    assert.is_true(done)
+    assert.equal(remain, 0)
+    assert.equal(deadl:remain(), 0)
+end
