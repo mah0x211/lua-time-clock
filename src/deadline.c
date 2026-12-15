@@ -92,11 +92,10 @@ static int tostring_lua(lua_State *L)
     return 1;
 }
 
-static int new_lua(lua_State *L)
+// set_deadline arms d to expire fsec seconds after the current time and
+// returns the time of the deadline in seconds.
+static lua_Number set_deadline(clock_deadline_t *d, lua_Number fsec)
 {
-    lua_Number fsec     = luaL_checknumber(L, 1);
-    clock_deadline_t *d = lua_newuserdata(L, sizeof(clock_deadline_t));
-
     *d = (clock_deadline_t){0};
     clock_gettime(CLOCK_MONOTONIC, &d->deadline);
     // NaN is not a positive duration either, so it expires like fsec <= 0
@@ -128,9 +127,26 @@ static int new_lua(lua_State *L)
         }
     }
 
+    return (double)d->deadline.tv_sec + (double)d->deadline.tv_nsec / NSEC_F;
+}
+
+static int restart_lua(lua_State *L)
+{
+    clock_deadline_t *d = luaL_checkudata(L, 1, MODULE_MT);
+    lua_Number fsec     = luaL_checknumber(L, 2);
+
+    lua_pushnumber(L, set_deadline(d, fsec));
+    return 1;
+}
+
+static int new_lua(lua_State *L)
+{
+    lua_Number fsec     = luaL_checknumber(L, 1);
+    clock_deadline_t *d = lua_newuserdata(L, sizeof(clock_deadline_t));
+    lua_Number t        = set_deadline(d, fsec);
+
     lauxh_setmetatable(L, MODULE_MT);
-    lua_pushnumber(L, (double)d->deadline.tv_sec +
-                          (double)d->deadline.tv_nsec / NSEC_F);
+    lua_pushnumber(L, t);
     return 2;
 }
 
@@ -146,6 +162,7 @@ LUALIB_API int luaopen_time_clock_deadline(lua_State *L)
             {"time",    time_lua   },
             {"remain",  remain_lua },
             {"is_done", is_done_lua},
+            {"restart", restart_lua},
             {NULL,      NULL       }
         };
 
