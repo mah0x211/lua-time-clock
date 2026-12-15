@@ -196,3 +196,52 @@ function testcase.test_deadline_treats_nan_as_expired()
     assert.equal(remain, 0)
     assert.equal(deadl:remain(), 0)
 end
+
+function testcase.test_deadline_restart()
+    -- test that restart re-arms a deadline that has already expired, from the
+    -- current time, and returns the time of the new deadline
+    local deadl = assert(new_deadline(0.05))
+    sleep(0.1)
+    assert.is_true(deadl:is_done())
+    local t = deadl:restart(1.5)
+    assert.is_finite(t)
+    assert.equal(deadl:time(), t)
+    local done, remain = deadl:is_done()
+    assert.is_false(done)
+    assert.greater(remain, 1.4)
+    assert.less_or_equal(remain, 1.5)
+
+    -- test that restart shortens a pending deadline
+    deadl = assert(new_deadline(100))
+    deadl:restart(0.5)
+    remain = deadl:remain()
+    assert.greater(remain, 0.4)
+    assert.less_or_equal(remain, 0.5)
+
+    -- test that restart takes seconds as new does: a value <= 0 or NaN
+    -- expires the deadline at once
+    for _, sec in ipairs({
+        0,
+        -1,
+        -math.huge,
+        0 / 0,
+    }) do
+        deadl = assert(new_deadline(100))
+        deadl:restart(sec)
+        done, remain = deadl:is_done()
+        assert.is_true(done)
+        assert.equal(remain, 0)
+    end
+
+    -- test that an out-of-range value gives the same furthest deadline as new
+    local _, tmax = new_deadline(math.huge)
+    deadl = assert(new_deadline(0))
+    assert.equal(deadl:restart(1e300), tmax)
+    assert.is_false(deadl:is_done())
+
+    -- test that restart throws an error if sec is not a number
+    local err = assert.throws(deadl.restart, deadl, 'foo')
+    assert.match(err, 'number expected')
+    err = assert.throws(deadl.restart, deadl)
+    assert.match(err, 'number expected')
+end

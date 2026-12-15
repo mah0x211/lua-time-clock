@@ -207,3 +207,26 @@ check whether the deadline has expired.
 - `done:boolean`: `true` if the deadline has expired, otherwise `false`.
 - `remain:number`: the remaining time until the deadline in seconds.
 
+
+
+## sec = deadline:restart( sec )
+
+restart the deadline to expire `sec` seconds from now. this reuses the deadline object instead of creating a new one, and also re-arms a deadline that has already expired.
+
+```lua
+local new_deadline = require('time.clock.deadline').new
+
+local deadl = new_deadline(0)
+print(deadl:is_done()) -- true
+local sec = deadl:restart(1.5)
+print(sec == deadl:time()) -- true
+print(deadl:is_done()) -- false
+```
+
+**Parameters**
+
+- `sec:number`: the duration of the deadline in seconds, interpreted as in `deadline.new`.
+
+**Returns**
+
+- `sec:number`: the time of the deadline in seconds.
